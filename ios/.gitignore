@@ -1,0 +1,29 @@
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+DerivedData/
+build/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+
+# Local config / secrets (never commit bridge IPs or application keys)
+*.xcconfig.local
+Secrets.xcconfig
+*.env
+.env*
+
+# macOS
+.DS_Store
