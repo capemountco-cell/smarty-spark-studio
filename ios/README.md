@@ -125,6 +125,28 @@ exact host the app paired with**; every other host (including
 `TODO` to pin the bridge certificate (or validate against the Hue root CA and
 check that the certificate's Common Name equals the bridge ID).
 
+## Where the official Hue API differs from the original brief
+
+- **Reachability isn't on the light resource.** CLIP v2 reports it on the
+  device's `zigbee_connectivity` service (`connected`, `disconnected`,
+  `connectivity_issue`, `unidirectional_incoming`). Smarty fetches it separately
+  and matches it to lights through the owning device.
+- **Rooms contain devices, not lights.** `room.children` lists devices; each
+  light's `owner` is its device. Smarty maps light → device → room.
+- **Pairing still uses the v1 endpoint** (`POST /api`), which is the documented
+  way to create a CLIP v2 application key. The bridge answers with error type
+  `101` until the link button is pressed. Smarty doesn't request
+  `generateclientkey` because that key is only needed for Entertainment
+  streaming.
+- **`setPower`, `setBrightness` and `setColor` need a light ID**, so the
+  protocol methods are `setPower(_:lightID:)` and so on.
+- **`brightness: 0` doesn't turn a light off** on Hue; it goes to the minimum
+  dim level. Use the power toggle to switch off.
+- **The scene model is called `LightScene`** to avoid clashing with SwiftUI's
+  `Scene` type.
+- **discovery.meethue.com is rate-limited.** Smarty shows a clear message on
+  HTTP 429 and offers manual entry.
+
 ## Privacy and secrets
 
 - No application keys, bridge IPs or team IDs are committed. Docs and test

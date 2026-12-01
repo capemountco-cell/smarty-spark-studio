@@ -11,3 +11,23 @@ All notable changes to the Smarty iOS app are recorded here. The format follows
 - `Info.plist` with `NSLocalNetworkUsageDescription`, `NSBonjourServices` (`_hue._tcp`)
   and `NSAllowsLocalNetworking`.
 - README with steps to open, sign and run on an iPhone; Xcode `.gitignore`.
+- Brand-neutral models `Light`, `Room`, `LightScene`, `DiscoveredHub`, `LightColor`,
+  `ColorGamut`, plus `LightError` with user-facing messages and retry hints.
+- `LightProvider` protocol; `HueProvider` (CLIP v2) as the first implementation;
+  `GenericLEDProvider` stub for a future BLE/generic provider (not implemented).
+- `HueBridgeClient` (async/await over URLSession, `hue-application-key` header,
+  401/403 → unauthorized, transport failures → bridge unreachable).
+- `BridgeTrustDelegate` accepting the bridge certificate only for the paired host,
+  with a TODO to pin it.
+- Bridge discovery through discovery.meethue.com with manual IP fallback
+  (verified via `GET /api/0/config`).
+- Pairing via `POST /api` (`devicetype: smarty#iphone`), key stored in the Keychain.
+- Reachability from `zigbee_connectivity`, room grouping via owning devices,
+  scene activation via `recall.action = active`, sRGB ⇄ xy conversion with
+  gamut clamping.
+- Unit tests with a mock bridge and sample JSON (no hardware needed).
+
+### Not yet verified
+- The project and tests have not been compiled yet: the authoring environment had
+  no Swift toolchain or Xcode. Run `swift test` in `ios/SmartyKit` and build in
+  Xcode to verify.
