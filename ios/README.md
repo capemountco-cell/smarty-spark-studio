@@ -36,7 +36,21 @@ own and reused when new brands are added. The app target only depends on the
 `LightProvider` protocol and the brand-neutral `Light`, `Room` and `LightScene`
 types.
 
-## Open the project in Xcode
+## Install the app (no Xcode needed)
+
+Every push that changes `ios/` runs the **iOS build** GitHub Action on a Mac. It
+runs the tests and produces `Smarty-unsigned.ipa`, which you can download from the
+run's **Artifacts** section.
+
+iOS only installs signed apps. A sideloading tool such as Sideloadly or AltStore
+signs the IPA with your Apple ID while it installs it on your iPhone. With a free
+Apple ID, the app needs re-signing every 7 days.
+
+After installing: if iOS says the developer isn't trusted, go to **Settings → General
+→ VPN & Device Management**, tap your Apple ID and trust it. When Smarty asks for
+**Local Network** access, tap **Allow**.
+
+## Open the project in Xcode (optional)
 
 1. Clone the repository on your Mac and switch to this branch:
    ```sh

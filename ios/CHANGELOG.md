@@ -5,6 +5,23 @@ All notable changes to the Smarty iOS app are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
+### Added
+- SwiftUI screens following the approved mockup: Find your bridge (discovery and
+  manual IP), Pair (link-button guide), Rooms & Lights, Light detail (power,
+  brightness, colour pad and presets; colour hidden for white-only bulbs), Scenes
+  and Settings (unpair).
+- `@Observable` view models: `AppModel`, `SetupViewModel` and `HomeViewModel`. Controls
+  update the screen immediately and roll back if the bridge rejects the change.
+- Error banners with Retry, and Pair again for 401/403.
+- `MockLightProvider` for previews and view-model tests.
+
+### Verified
+- CI on macOS 15 / Xcode 16: 71 unit tests pass and the app builds for iOS devices.
+
+## [0.1.0] - 2026-12-01
+
 ### Added
 - Xcode 16 project `Smarty.xcodeproj` (iOS 17+, SwiftUI) with a placeholder root view.
 - Local Swift package `SmartyKit` for models, providers and networking.
