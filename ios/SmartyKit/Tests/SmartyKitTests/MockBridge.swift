@@ -46,11 +46,10 @@ final class MockBridge: HTTPTransport, @unchecked Sendable {
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let key = "\(request.httpMethod ?? "GET") \(request.url?.path ?? "")"
-        lock.lock()
-        recorded.append(request)
-        let failure = failures[key]
-        let stub = stubs[key]
-        lock.unlock()
+        let (failure, stub): (Error?, Stub?) = lock.withLock {
+            recorded.append(request)
+            return (failures[key], stubs[key])
+        }
 
         if let failure { throw failure }
         let url = request.url ?? URL(string: "https://invalid.example")!

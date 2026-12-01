@@ -27,7 +27,8 @@ All notable changes to the Smarty iOS app are recorded here. The format follows
   gamut clamping.
 - Unit tests with a mock bridge and sample JSON (no hardware needed).
 
-### Not yet verified
-- The project and tests have not been compiled yet: the authoring environment had
-  no Swift toolchain or Xcode. Run `swift test` in `ios/SmartyKit` and build in
-  Xcode to verify.
+- GitHub Actions workflow (`.github/workflows/ios.yml`) on macOS 15 that runs the
+  SmartyKit tests and packages an unsigned `Smarty-unsigned.ipa` artifact.
+
+### Verified
+- CI on macOS 15 / Xcode 16: 53 unit tests pass and the app builds for iOS devices.
