@@ -68,27 +68,24 @@ struct PairingView: View {
     }
 }
 
-/// Simple drawing of the bridge with its link button.
+/// Simple drawing of the bridge with its link button. Static on purpose:
+/// a repeating animation here leaked into the navigation transition and made
+/// the whole screen bob up and down.
 private struct BridgeIllustration: View {
-    @State private var pulse = false
-
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 44, style: .continuous)
                 .fill(LinearGradient(colors: [Color(hex: 0xF4F4F6), Color(hex: 0xDADCE1)], startPoint: .top, endPoint: .bottom))
                 .frame(width: 200, height: 200)
             Circle()
-                .stroke(Theme.accent.opacity(pulse ? 0.25 : 0.6), lineWidth: 6)
-                .frame(width: pulse ? 116 : 104, height: pulse ? 116 : 104)
+                .stroke(Theme.accent.opacity(0.6), lineWidth: 6)
+                .frame(width: 104, height: 104)
             Circle()
                 .fill(.white)
                 .frame(width: 96, height: 96)
             Image(systemName: "link")
                 .font(.system(size: 32, weight: .medium))
                 .foregroundStyle(Color(hex: 0x5B606B))
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true }
         }
         .accessibilityElement()
         .accessibilityLabel("Hue Bridge with the link button highlighted")

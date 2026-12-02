@@ -5,6 +5,12 @@ All notable changes to the Smarty iOS app are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-02
+
+### Fixed
+- Pair screen no longer bobs up and down: removed the pulsing ring animation,
+  which was leaking into the screen's position.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
