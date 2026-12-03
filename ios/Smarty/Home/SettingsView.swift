@@ -24,7 +24,9 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .listRowBackground(Theme.surface)
             .background(Theme.background)
+            .tint(Theme.accent)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

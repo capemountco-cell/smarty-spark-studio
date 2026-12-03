@@ -15,12 +15,12 @@ struct LightDetailView: View {
     }
 
     private let presets: [Preset] = [
-        Preset(id: "Warm white", rgb: RGBColor(red: 1, green: 0.784, blue: 0.451)),
+        Preset(id: "Warm white", rgb: RGBColor(red: 0.949, green: 0.780, blue: 0.475)),
         Preset(id: "Daylight", rgb: RGBColor(red: 0.957, green: 0.945, blue: 0.91)),
-        Preset(id: "Red", rgb: RGBColor(red: 1, green: 0.361, blue: 0.361)),
-        Preset(id: "Green", rgb: RGBColor(red: 0.361, green: 0.839, blue: 0.541)),
-        Preset(id: "Blue", rgb: RGBColor(red: 0.361, green: 0.545, blue: 1)),
-        Preset(id: "Purple", rgb: RGBColor(red: 0.71, green: 0.42, blue: 1)),
+        Preset(id: "Cool", rgb: RGBColor(red: 0.749, green: 0.851, blue: 1)),
+        Preset(id: "Sunset", rgb: RGBColor(red: 1, green: 0.541, blue: 0.361)),
+        Preset(id: "Lavender", rgb: RGBColor(red: 0.718, green: 0.608, blue: 1)),
+        Preset(id: "Ocean", rgb: RGBColor(red: 0.310, green: 0.663, blue: 0.788)),
     ]
 
     var body: some View {
@@ -28,148 +28,184 @@ struct LightDetailView: View {
             if let light = home.light(id: lightID) {
                 content(for: light)
             } else {
-                ContentUnavailableView("Light not found", systemImage: "lightbulb.slash")
+                VStack {
+                    HStack { BackButton(label: "Back to lights"); Spacer() }
+                    ContentUnavailableView("Light not found", systemImage: "lightbulb.slash")
+                }
+                .padding(.horizontal, 20)
+                .background(Theme.background.ignoresSafeArea())
             }
         }
-        .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private func content(for light: Light) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header(for: light)
+        let lit = light.isOn && light.isReachable
+        return VStack(spacing: 0) {
+            header(for: light)
+                .padding(.horizontal, 20)
 
-                if let error = home.error {
-                    ErrorBanner(
-                        error: error,
-                        onRetry: { Task { await home.refresh() } },
-                        onPairAgain: { Task { await app.unpair() } },
-                        onDismiss: { home.error = nil }
-                    )
-                }
+            ScrollView {
+                VStack(spacing: 14) {
+                    if let error = home.error {
+                        ErrorBanner(
+                            error: error,
+                            onRetry: { Task { await home.refresh() } },
+                            onPairAgain: { Task { await app.unpair() } },
+                            onDismiss: { home.error = nil }
+                        )
+                    }
 
-                if !light.isReachable {
-                    unreachableCard(for: light)
-                }
+                    if !light.isReachable {
+                        ErrorBanner(error: .lightUnreachable(lightName: light.name), onRetry: { Task { await home.refresh() } })
+                    }
 
-                Group {
-                    powerCard(for: light)
-                    if light.supportsDimming { brightnessCard(for: light) }
-                    if light.supportsColor { colorCard(for: light) }
+                    ring(for: light)
+                        .padding(.vertical, 14)
+
+                    Group {
+                        if light.supportsDimming { brightnessCard(for: light) }
+                        if light.supportsColor { colorCard(for: light) }
+                    }
+                    .disabled(!light.isReachable)
+                    .opacity(light.isReachable ? 1 : 0.4)
                 }
-                .disabled(!light.isReachable)
-                .opacity(light.isReachable ? 1 : 0.4)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 30)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 28)
         }
+        .background(GlowBackground(tint: lit ? light.glowColor : Theme.glowViolet,
+                                   opacity: lit ? 0.30 : 0.18,
+                                   center: UnitPoint(x: 0.5, y: 0.26)))
     }
 
     private func header(for light: Light) -> some View {
-        HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(light.isOn && light.isReachable ? (light.color?.swiftUIColor ?? Color(hex: 0xFFE7B8)) : Theme.surfaceRaised)
-                    .frame(width: 72, height: 72)
-                BulbIcon(size: 30, color: light.isOn && light.isReachable ? Theme.onAccent : Theme.textSecondary)
-            }
-            VStack(alignment: .leading, spacing: 4) {
+        HStack {
+            BackButton(label: "Back to lights")
+            Spacer()
+            VStack(spacing: 2) {
                 Text(light.name)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.system(size: 17))
                     .foregroundStyle(Theme.textPrimary)
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(light.isReachable ? Theme.success : Theme.errorIcon)
-                        .frame(width: 8, height: 8)
-                    Text([home.roomName(forLightID: light.id), light.isReachable ? "Reachable" : "Not responding"]
-                        .compactMap { $0 }
-                        .joined(separator: " · "))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                if let room = home.roomName(forLightID: light.id) {
+                    StatusLabel(text: room, color: Theme.textSecondary)
                 }
             }
+            Spacer()
+            Button {
+                Task { await home.setPower(!light.isOn, for: light.id) }
+            } label: {
+                CircleIcon(systemName: "power", filled: light.isOn && light.isReachable)
+            }
+            .buttonStyle(.plain)
+            .disabled(!light.isReachable)
+            .accessibilityLabel(light.isOn ? "Turn off \(light.name)" : "Turn on \(light.name)")
         }
-        .padding(.horizontal, 4)
         .padding(.top, 4)
     }
 
-    private func unreachableCard(for light: Light) -> some View {
-        ErrorBanner(error: .lightUnreachable(lightName: light.name), onRetry: { Task { await home.refresh() } })
+    private func ring(for light: Light) -> some View {
+        let lit = light.isOn && light.isReachable
+        let shown = liveBrightness ?? light.brightness ?? (light.isOn ? 100 : 0)
+        let fraction = lit ? shown / 100 : 0
+        return ZStack {
+            Circle().stroke(Color(hex: 0x24221E), lineWidth: 5)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(light.glowColor, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .shadow(color: light.glowColor.opacity(0.5), radius: 6)
+            VStack(spacing: 2) {
+                HStack(alignment: .top, spacing: 2) {
+                    Text(lit ? "\(Int(shown.rounded()))" : "Off")
+                        .font(.system(size: 72, weight: .light))
+                        .foregroundStyle(Theme.textPrimary)
+                        .monospacedDigit()
+                    if lit {
+                        Text("%")
+                            .font(.system(size: 22, weight: .light))
+                            .foregroundStyle(Color(hex: 0xC8CBD1))
+                            .padding(.top, 12)
+                    }
+                }
+                StatusLabel(text: ringLabel(for: light), color: ringLabelColor(for: light), size: 12)
+            }
+        }
+        .frame(width: 220, height: 220)
+        .animation(.easeOut(duration: 0.2), value: fraction)
+        .accessibilityElement(children: .combine)
     }
 
-    private func powerCard(for light: Light) -> some View {
-        Card {
-            Toggle(isOn: Binding(
-                get: { light.isOn },
-                set: { isOn in Task { await home.setPower(isOn, for: light.id) } }
-            )) {
-                Text("Power")
-                    .font(.headline)
-                    .foregroundStyle(Theme.textPrimary)
-            }
-            .tint(Theme.accent)
-        }
+    private func ringLabel(for light: Light) -> String {
+        if !light.isReachable { return "Not responding" }
+        return light.isOn ? "On" : "Tap power to turn on"
+    }
+
+    private func ringLabelColor(for light: Light) -> Color {
+        if !light.isReachable { return Theme.coral }
+        return light.isOn ? Theme.accent : Theme.textSecondary
     }
 
     private func brightnessCard(for light: Light) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Brightness")
-                        .font(.headline)
-                        .foregroundStyle(Theme.textPrimary)
-                    Spacer()
-                    Text("\(Int((liveBrightness ?? light.brightness ?? 0).rounded()))%")
-                        .font(.headline)
-                        .foregroundStyle(Theme.accent)
-                        .monospacedDigit()
-                }
-                HStack(spacing: 12) {
-                    Image(systemName: "sun.min")
-                        .foregroundStyle(Theme.textSecondary)
-                        .accessibilityHidden(true)
-                    BrightnessSlider(value: light.brightness ?? 0, liveValue: $liveBrightness) { value in
-                        Task { await home.setBrightness(value, for: light.id) }
-                    }
-                    Image(systemName: "sun.max")
-                        .foregroundStyle(Theme.textSecondary)
-                        .accessibilityHidden(true)
-                }
-                if !light.isOn {
-                    Text("The light is off. Turn it on to see brightness changes.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.textSecondary)
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Brightness")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Text("\(Int((liveBrightness ?? light.brightness ?? 0).rounded()))%")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.textSecondary)
+                    .monospacedDigit()
             }
+            PillSlider(value: light.brightness ?? 0, liveValue: $liveBrightness) { value in
+                Task { await home.setBrightness(value, for: light.id) }
+            }
+            HStack {
+                Text("Dim")
+                Spacer()
+                Text("Bright")
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(Theme.textMuted)
+            .accessibilityHidden(true)
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 
     private func colorCard(for light: Light) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Color")
-                    .font(.headline)
-                    .foregroundStyle(Theme.textPrimary)
-                ColorPad(color: light.color) { rgb in
-                    Task { await home.setColor(rgb, for: light.id) }
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 6), spacing: 10) {
-                    ForEach(presets) { preset in
-                        Button {
-                            Task { await home.setColor(preset.rgb, for: light.id) }
-                        } label: {
-                            Circle()
-                                .fill(preset.color)
-                                .frame(height: 44)
-                                .overlay(Circle().stroke(.white, lineWidth: isSelected(preset, light) ? 3 : 0))
-                        }
-                        .accessibilityLabel(preset.id)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Colour")
+                .font(.system(size: 15))
+                .foregroundStyle(Theme.textPrimary)
+            ColorPad(color: light.color) { rgb in
+                Task { await home.setColor(rgb, for: light.id) }
+            }
+            HStack {
+                ForEach(presets) { preset in
+                    Button {
+                        Task { await home.setColor(preset.rgb, for: light.id) }
+                    } label: {
+                        Circle()
+                            .fill(preset.color)
+                            .frame(width: 40, height: 40)
+                            .padding(2)
+                            .overlay(Circle().stroke(Theme.textPrimary, lineWidth: isSelected(preset, light) ? 2 : 0))
+                            .frame(minWidth: 44, minHeight: 44)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(preset.id)
+                    if preset.id != presets.last?.id { Spacer(minLength: 0) }
                 }
             }
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 
     private func isSelected(_ preset: Preset, _ light: Light) -> Bool {

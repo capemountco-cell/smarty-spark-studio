@@ -5,6 +5,24 @@ All notable changes to the Smarty iOS app are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Changed
+- New look from the approved redesign: warm near-black background, soft
+  lamplight glows on cards, thin type, small letter-spaced status labels
+  (ON in amber, NOT RESPONDING in coral) and white pill buttons.
+- Lowercase "smarty" wordmark with a glowing amber dot.
+- Lights and Scenes are now tabs in a floating pill tab bar; Settings is the
+  gear at the top of Lights.
+- Home opens with an "At home" summary (lights on, active scene, All off).
+- Light chips glow in each bulb's real colour.
+- Light detail shows brightness as a large ring, with a thin slider, the
+  colour pad and new presets.
+
+### Added
+- "You're connected" screen after pairing, showing how many lights, rooms and
+  scenes were found.
+
 ## [0.2.1] - 2026-12-02
 
 ### Fixed

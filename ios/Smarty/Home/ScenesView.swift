@@ -9,16 +9,17 @@ struct ScenesView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 6) {
                     Text("Scenes")
-                        .font(.system(size: 32, weight: .bold))
+                        .font(Theme.title())
                         .foregroundStyle(Theme.textPrimary)
-                    Text("Tap a scene to switch it on.")
-                        .font(.subheadline)
+                    Text("Tap a scene to set the mood.")
+                        .font(.system(size: 14))
                         .foregroundStyle(Theme.textSecondary)
                 }
-                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
 
                 if let error = home.error {
                     ErrorBanner(
@@ -29,18 +30,20 @@ struct ScenesView: View {
                     )
                 }
 
-                if home.sceneGroups.isEmpty {
+                if home.hasLoaded && home.sceneGroups.isEmpty {
                     ContentUnavailableView(
                         "No scenes",
                         systemImage: "sparkles",
-                        description: Text("Create scenes in the Hue app, then come back here.")
+                        description: Text("Create scenes in the Hue app, then pull down to refresh.")
                     )
                     .padding(.top, 40)
                 }
 
                 ForEach(home.sceneGroups) { group in
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionHeader(title: group.title)
+                        StatusLabel(text: group.title, color: Theme.textSecondary, size: 12)
+                            .padding(.horizontal, 6)
+                            .padding(.top, 4)
                         LazyVGrid(columns: columns, spacing: 10) {
                             ForEach(group.scenes) { scene in
                                 SceneTile(scene: scene, isActivating: home.activatingSceneID == scene.id) {
@@ -52,14 +55,13 @@ struct ScenesView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 90)
+            .padding(.bottom, 110)
         }
         .refreshable { await home.refresh() }
-        .background(Theme.background.ignoresSafeArea())
         .overlay(alignment: .bottom) {
             if let toast = home.toast {
                 Toast(message: toast)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, 84)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -69,8 +71,6 @@ struct ScenesView: View {
             try? await Task.sleep(for: .seconds(2.5))
             home.toast = nil
         }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -83,36 +83,27 @@ private struct SceneTile: View {
         Button(action: action) {
             VStack(alignment: .leading) {
                 HStack {
-                    HStack(spacing: 4) {
-                        ForEach(0..<3, id: \.self) { index in
-                            Circle().fill(dotColor(index)).frame(width: 14, height: 14)
-                        }
-                    }
+                    StatusLabel(text: scene.isActive ? "Active" : "Scene",
+                                color: scene.isActive ? Theme.success : Theme.textSecondary)
                     Spacer()
                     if isActivating {
-                        ProgressView().tint(scene.isActive ? Theme.onAccent : Theme.textPrimary)
-                    } else if scene.isActive {
-                        Image(systemName: "checkmark")
-                            .font(.headline.weight(.bold))
-                            .foregroundStyle(Theme.onAccent)
-                            .accessibilityHidden(true)
+                        ProgressView().tint(Theme.textPrimary).controlSize(.small)
                     }
                 }
                 Spacer()
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(scene.name)
-                        .font(.headline.weight(.bold))
-                        .lineLimit(1)
-                    Text(scene.isActive ? "Active" : "Tap to activate")
-                        .font(.footnote)
-                        .opacity(0.8)
-                }
+                Text(scene.name)
+                    .font(.system(size: 18))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
-            .foregroundStyle(scene.isActive ? Theme.onAccent : Theme.textPrimary)
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-            .background(scene.isActive ? Theme.accent : Theme.surface,
-                        in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 118, alignment: .leading)
+            .auroraCard(glow, opacity: 0.55, from: .topTrailing)
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .stroke(scene.isActive ? Theme.textPrimary.opacity(0.5) : .clear, lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
         .disabled(isActivating)
@@ -120,11 +111,18 @@ private struct SceneTile: View {
         .accessibilityValue(scene.isActive ? "Active" : "")
     }
 
-    /// Hue doesn't give a palette in the scene list, so derive three stable
-    /// warm/cool dots from the scene name.
-    private func dotColor(_ index: Int) -> Color {
+    /// Hue's scene list has no palette, so each scene gets a stable glow
+    /// picked from Smarty's warm palette by its name.
+    private var glow: Color {
+        let palette: [Color] = [
+            Theme.glowWarm,
+            Color(red: 0.78, green: 0.43, blue: 0.27),
+            Theme.glowViolet,
+            Color(red: 0.35, green: 0.59, blue: 0.75),
+            Theme.glowGreen,
+            Color(red: 0.90, green: 0.90, blue: 0.86).opacity(0.6),
+        ]
         let seed = scene.name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
-        let hue = Double((seed + index * 37) % 360) / 360
-        return Color(hue: hue, saturation: 0.45, brightness: 1)
+        return palette[seed % palette.count]
     }
 }

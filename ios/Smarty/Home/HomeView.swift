@@ -1,10 +1,20 @@
 import SwiftUI
 import SmartyKit
 
-/// Rooms & Lights, plus navigation to Light detail, Scenes and Settings.
+enum HomeTab: Hashable {
+    case lights
+    case scenes
+}
+
+enum HomeRoute: Hashable {
+    case light(String)
+}
+
+/// Lights and Scenes tabs with a floating pill tab bar; Light detail is pushed.
 struct HomeView: View {
     let app: AppModel
     @State private var home: HomeViewModel
+    @State private var tab: HomeTab = .lights
     @State private var showingSettings = false
 
     init(app: AppModel) {
@@ -14,15 +24,28 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            LightsView(home: home, app: app, showingSettings: $showingSettings)
-                .navigationDestination(for: HomeRoute.self) { route in
-                    switch route {
-                    case .light(let id):
-                        LightDetailView(home: home, app: app, lightID: id)
+            ZStack(alignment: .bottom) {
+                Group {
+                    switch tab {
+                    case .lights:
+                        LightsView(home: home, app: app, tab: $tab, showingSettings: $showingSettings)
                     case .scenes:
                         ScenesView(home: home, app: app)
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                FloatingTabBar(tab: $tab)
+                    .padding(.bottom, 8)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .light(let id):
+                    LightDetailView(home: home, app: app, lightID: id)
+                }
+            }
         }
         .sheet(isPresented: $showingSettings) {
             SettingsView(app: app)
@@ -31,19 +54,50 @@ struct HomeView: View {
     }
 }
 
-enum HomeRoute: Hashable {
-    case light(String)
-    case scenes
+/// Floating pill with Lights and Scenes.
+struct FloatingTabBar: View {
+    @Binding var tab: HomeTab
+
+    var body: some View {
+        HStack(spacing: 4) {
+            item(.lights, title: "Lights", systemImage: "lightbulb")
+            item(.scenes, title: "Scenes", systemImage: "sparkles")
+        }
+        .padding(6)
+        .background(Color(hex: 0x1E2025).opacity(0.94), in: Capsule())
+        .shadow(color: .black.opacity(0.6), radius: 15, y: 10)
+    }
+
+    private func item(_ value: HomeTab, title: String, systemImage: String) -> some View {
+        let selected = tab == value
+        return Button {
+            tab = value
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 15, weight: .medium))
+                Text(title)
+                    .font(.system(size: 15, weight: selected ? .medium : .regular))
+            }
+            .foregroundStyle(selected ? Theme.background : Color(hex: 0xC8CBD1))
+            .padding(.horizontal, 20)
+            .frame(height: 46)
+            .background(selected ? Theme.textPrimary : .clear, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
 }
 
 struct LightsView: View {
     let home: HomeViewModel
     let app: AppModel
+    @Binding var tab: HomeTab
     @Binding var showingSettings: Bool
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(spacing: 14) {
                 header
 
                 if let error = home.error {
@@ -57,8 +111,9 @@ struct LightsView: View {
 
                 if !home.hasLoaded {
                     ProgressView()
+                        .tint(Theme.textPrimary)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 60)
+                        .padding(.top, 80)
                 } else if home.lights.isEmpty && home.error == nil {
                     ContentUnavailableView(
                         "No lights yet",
@@ -67,95 +122,146 @@ struct LightsView: View {
                     )
                     .padding(.top, 40)
                 } else {
+                    if !home.lights.isEmpty { hero }
                     ForEach(home.sections) { section in
-                        VStack(alignment: .leading, spacing: 8) {
-                            SectionHeader(title: section.title, trailing: section.summary)
-                            VStack(spacing: 0) {
-                                ForEach(Array(section.lights.enumerated()), id: \.element.id) { index, light in
-                                    if index > 0 {
-                                        Divider().overlay(Theme.surfaceRaised).padding(.leading, 66)
-                                    }
-                                    LightRow(light: light) { isOn in
-                                        Task { await home.setPower(isOn, for: light.id) }
-                                    }
-                                }
-                            }
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                        RoomCard(section: section) { light, isOn in
+                            Task { await home.setPower(isOn, for: light.id) }
                         }
                     }
                 }
-
-                if home.hasLoaded {
-                    Text("Pull down to refresh")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.top, 4)
+            .padding(.bottom, 110)
         }
         .refreshable { await home.refresh() }
-        .background(Theme.background.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var header: some View {
         HStack {
-            Text("Lights")
-                .font(.system(size: 32, weight: .bold))
-                .foregroundStyle(Theme.textPrimary)
+            Color.clear.frame(width: 44, height: 44)
             Spacer()
-            NavigationLink(value: HomeRoute.scenes) {
-                CircleIcon(systemName: "sparkles")
-            }
-            .accessibilityLabel("Scenes")
+            Wordmark()
+            Spacer()
             Button { showingSettings = true } label: {
                 CircleIcon(systemName: "gearshape")
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Settings")
         }
         .padding(.horizontal, 4)
-        .padding(.top, 8)
+    }
+
+    private var onCount: Int { home.lights.filter { $0.isOn && $0.isReachable }.count }
+
+    private var activeSceneLine: String? {
+        guard let scene = home.scenes.first(where: \.isActive) else { return nil }
+        if let roomID = scene.roomID, let room = home.rooms.first(where: { $0.id == roomID }) {
+            return "“\(scene.name)” is on in \(room.name)"
+        }
+        return "“\(scene.name)” is on"
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            StatusLabel(text: "At home", color: Theme.accent, size: 12)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("\(onCount)")
+                    .font(.system(size: 56, weight: .light))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("of \(home.lights.count) light\(home.lights.count == 1 ? "" : "s") on")
+                    .font(.system(size: 17))
+                    .foregroundStyle(Color(hex: 0xC8CBD1))
+            }
+            .accessibilityElement(children: .combine)
+            if let activeSceneLine {
+                Text(activeSceneLine)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            HStack(spacing: 8) {
+                heroButton("All off") { allOff() }
+                    .disabled(onCount == 0)
+                    .opacity(onCount == 0 ? 0.5 : 1)
+                heroButton("Scenes") { tab = .scenes }
+            }
+            .padding(.top, 10)
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .auroraCard(Theme.glowWarm, opacity: 0.42, from: UnitPoint(x: 0.85, y: 0.1),
+                    second: Theme.glowViolet, secondOpacity: 0.30, radius: 26)
+    }
+
+    private func heroButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 16)
+                .frame(height: 38)
+                .background(Theme.textPrimary.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func allOff() {
+        let ids = home.lights.filter { $0.isOn && $0.isReachable }.map(\.id)
+        Task {
+            for id in ids { await home.setPower(false, for: id) }
+        }
     }
 }
 
-struct CircleIcon: View {
-    let systemName: String
+/// One room: name, coloured status and its lights.
+private struct RoomCard: View {
+    let section: HomeViewModel.LightSection
+    let onToggle: (Light, Bool) -> Void
 
     var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: 18, weight: .medium))
-            .foregroundStyle(Theme.textPrimary)
-            .frame(width: 44, height: 44)
-            .background(Theme.surface, in: Circle())
+        VStack(spacing: 0) {
+            HStack {
+                Text(section.title)
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                StatusLabel(text: section.summary, color: statusColor, size: 12)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 16)
+            .padding(.bottom, 6)
+
+            ForEach(section.lights) { light in
+                LightRow(light: light) { isOn in onToggle(light, isOn) }
+            }
+        }
+        .padding(.bottom, 6)
+        .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+
+    private var statusColor: Color {
+        if section.lights.contains(where: { !$0.isReachable }) { return Theme.coral }
+        if section.lights.contains(where: \.isOn) { return Theme.accent }
+        return Theme.textMuted
     }
 }
 
-/// One light: icon, name and state (tap for detail), plus a power switch.
+/// One light: glowing chip, name and state (tap for detail), plus a power switch.
 struct LightRow: View {
     let light: Light
     let onToggle: (Bool) -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             NavigationLink(value: HomeRoute.light(light.id)) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle().fill(bulbBackground).frame(width: 40, height: 40)
-                        BulbIcon(size: 18, color: bulbForeground)
-                    }
+                HStack(spacing: 14) {
+                    LightChip(light: light)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(light.name)
-                            .font(.body.weight(.semibold))
+                            .font(.system(size: 16))
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
-                        Text(status)
-                            .font(.footnote)
-                            .foregroundStyle(light.isReachable ? Theme.textSecondary : Theme.errorText)
-                            .lineLimit(1)
+                        StatusLabel(text: status, color: statusColor)
                     }
                     Spacer(minLength: 0)
                 }
@@ -163,35 +269,23 @@ struct LightRow: View {
             }
             .buttonStyle(.plain)
 
-            Toggle(isOn: Binding(get: { light.isOn }, set: onToggle)) {
-                Text("Power for \(light.name)")
-            }
-            .labelsHidden()
-            .tint(Theme.accent)
-            .disabled(!light.isReachable)
-            .opacity(light.isReachable ? 1 : 0.4)
+            PowerSwitch(isOn: light.isOn, isEnabled: light.isReachable, label: "Power for \(light.name)", onChange: onToggle)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(minHeight: 48)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 6)
+        .frame(minHeight: 56)
     }
 
     private var status: String {
-        if !light.isReachable { return "Not responding · check the wall switch" }
+        if !light.isReachable { return "Not responding" }
         guard light.isOn else { return "Off" }
         if let brightness = light.brightness { return "On · \(Int(brightness.rounded()))%" }
         return "On"
     }
 
-    private var bulbBackground: Color {
-        if !light.isReachable { return Color(hex: 0x2A1F22) }
-        guard light.isOn else { return Theme.surfaceRaised }
-        return light.color?.swiftUIColor ?? Color(hex: 0xFFE7B8)
-    }
-
-    private var bulbForeground: Color {
-        if !light.isReachable { return Theme.errorIcon }
-        return light.isOn ? Theme.onAccent : Theme.textSecondary
+    private var statusColor: Color {
+        if !light.isReachable { return Theme.coral }
+        return light.isOn ? Theme.accent : Theme.textMuted
     }
 }
 

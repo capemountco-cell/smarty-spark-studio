@@ -7,7 +7,7 @@ struct Toast: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark")
-                .font(.subheadline.weight(.bold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.success)
                 .accessibilityHidden(true)
             Text(message)
@@ -16,8 +16,8 @@ struct Toast: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .background(Theme.surfaceRaised, in: Capsule())
-        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+        .background(Color(hex: 0x1E2025).opacity(0.96), in: Capsule())
+        .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
         .accessibilityElement(children: .combine)
     }
 }
