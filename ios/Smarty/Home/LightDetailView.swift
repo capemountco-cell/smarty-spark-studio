@@ -310,7 +310,10 @@ enum WhiteScale {
         for step in 0...40 {
             let p = Double(step) / 40
             let c = Self.rgb(at: p)
-            let d = pow(c.red - rgb.red, 2) + pow(c.green - rgb.green, 2) + pow(c.blue - rgb.blue, 2)
+            let dr: Double = c.red - rgb.red
+            let dg: Double = c.green - rgb.green
+            let db: Double = c.blue - rgb.blue
+            let d: Double = dr * dr + dg * dg + db * db
             if d < bestDistance { bestDistance = d; best = p }
         }
         return best
@@ -386,12 +389,16 @@ private struct BrightnessArc: View {
     }
 
     private func point(for fraction: Double) -> CGPoint {
-        let angle = (startDegrees + spanDegrees * fraction) * .pi / 180
-        return CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+        let angle: Double = (startDegrees + spanDegrees * fraction) * Double.pi / 180
+        let dx = radius * CGFloat(Foundation.cos(angle))
+        let dy = radius * CGFloat(Foundation.sin(angle))
+        return CGPoint(x: center.x + dx, y: center.y + dy)
     }
 
     private func value(at location: CGPoint) -> Double {
-        var degrees = atan2(location.y - center.y, location.x - center.x) * 180 / .pi
+        let dy = Double(location.y - center.y)
+        let dx = Double(location.x - center.x)
+        var degrees: Double = Foundation.atan2(dy, dx) * 180 / Double.pi
         if degrees < 0 { degrees += 360 }
         return min(max((degrees - startDegrees) / spanDegrees, 0.01), 1)
     }

@@ -98,9 +98,15 @@ enum LightMix {
     static func rgb(of lights: [Light]) -> RGBColor? {
         let lit = lights.filter(\.isLit)
         guard !lit.isEmpty else { return nil }
+        var red = 0.0, green = 0.0, blue = 0.0
+        for light in lit {
+            let rgb = light.glowRGB
+            red += rgb.red
+            green += rgb.green
+            blue += rgb.blue
+        }
         let n = Double(lit.count)
-        let sum = lit.map(\.glowRGB).reduce((0.0, 0.0, 0.0)) { ($0.0 + $1.red, $0.1 + $1.green, $0.2 + $1.blue) }
-        return RGBColor(red: sum.0 / n, green: sum.1 / n, blue: sum.2 / n)
+        return RGBColor(red: red / n, green: green / n, blue: blue / n)
     }
 
     static func color(of lights: [Light]) -> Color? { rgb(of: lights).map(Color.init) }
