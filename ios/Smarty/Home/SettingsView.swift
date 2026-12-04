@@ -24,7 +24,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Theme.glassFill)
             .background(Theme.background)
             .tint(Theme.accent)
             .navigationTitle("Settings")

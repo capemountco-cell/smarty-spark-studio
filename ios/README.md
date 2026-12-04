@@ -168,6 +168,11 @@ check that the certificate's Common Name equals the bridge ID).
 - The app talks only to your bridge on the local network, plus the optional
   discovery lookup at `discovery.meethue.com`.
 
+## Fonts
+
+The app bundles the Manrope typeface (`Smarty/Fonts/`), licensed under the SIL
+Open Font License 1.1 (see `Smarty/Fonts/OFL.txt`).
+
 ## Adding another brand later
 
 Implement `LightProvider` (see `SmartyKit/Sources/SmartyKit/Core/LightProvider.swift`)

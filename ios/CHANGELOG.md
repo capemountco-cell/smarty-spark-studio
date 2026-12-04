@@ -5,6 +5,27 @@ All notable changes to the Smarty iOS app are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Changed
+- New "functional colour" design. Colour only appears where it means something:
+  a light's own colour shows only on its dot, its brightness arc, its slider
+  and the glow behind its screen; the glow at the bottom of a screen is the mix
+  of what is lit there (no glow when everything is off); white means on,
+  selected or the main action; coral only flags a light that isn't responding.
+- Dark glass cards, a glass dock (Home, Scenes, Settings) and the Manrope typeface.
+- Home: "Lit right now" count with the colours of the lit lights, and room
+  tiles with a room switch that glow in their lights' colour.
+- New room screen listing that room's lights.
+- Light screen laid out like a thermostat: room and power on the left, a large
+  brightness percentage, and a brightness arc in the light's colour on the
+  right that you can drag. Colour bulbs get White and Colour modes with a
+  warm-to-cool slider or a hue slider. A white button turns the light on or off.
+- Scenes: room switcher pill, and the active scene shown in white.
+
+### Removed
+- The colour pad (replaced by the White and Colour sliders).
+
 ## [0.3.0] - 2026-12-03
 
 ### Changed

@@ -8,6 +8,13 @@
 	<array>
 		<string>_hue._tcp</string>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Manrope-Light.ttf</string>
+		<string>Manrope-Regular.ttf</string>
+		<string>Manrope-Medium.ttf</string>
+		<string>Manrope-SemiBold.ttf</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

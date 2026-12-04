@@ -2,62 +2,64 @@ import SwiftUI
 import SmartyKit
 
 /// Shown once after pairing: what Smarty found, then on to the lights.
+/// The glow is the mix of whatever is lit right now.
 struct ConnectedView: View {
     let provider: any LightProvider
     let onContinue: () -> Void
 
-    @State private var lightCount: Int?
+    @State private var lights: [Light]?
     @State private var roomNames: [String] = []
     @State private var sceneCount: Int?
 
     var body: some View {
         VStack(spacing: 0) {
             Wordmark()
-                .padding(.top, 16)
+                .padding(.top, 14)
 
-            ZStack {
-                Circle().stroke(Color(hex: 0x1F2A25), lineWidth: 6)
-                Circle().stroke(Theme.success, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                VStack(spacing: 4) {
-                    if let lightCount {
-                        Text("\(lightCount)")
-                            .font(.system(size: 64, weight: .light))
-                            .foregroundStyle(Theme.textPrimary)
-                        StatusLabel(text: lightCount == 1 ? "Light found" : "Lights found", color: Theme.success, size: 12)
-                    } else {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 44, weight: .light))
-                            .foregroundStyle(Theme.textPrimary)
-                        StatusLabel(text: "Paired", color: Theme.success, size: 12)
+            VStack(spacing: 6) {
+                if let lights {
+                    Text("\(lights.count)")
+                        .font(.smarty(96, .light, relativeTo: .largeTitle))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(lights.count == 1 ? "light found" : "lights found")
+                        .font(.smarty(15))
+                        .foregroundStyle(Theme.textSecondary)
+                    HStack(spacing: 6) {
+                        ForEach(lights.prefix(12)) { LightDot(light: $0) }
                     }
+                    .padding(.top, 10)
+                } else {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 52, weight: .light))
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(height: 110)
                 }
             }
-            .frame(width: 236, height: 236)
-            .padding(.top, 50)
+            .padding(.top, 70)
             .accessibilityElement(children: .combine)
 
             VStack(spacing: 10) {
                 Text("You’re connected")
-                    .font(Theme.title())
+                    .font(.smarty(30, .light, relativeTo: .largeTitle))
                     .foregroundStyle(Theme.textPrimary)
                 Text(summary)
-                    .font(.system(size: 15))
+                    .font(.smarty(15))
                     .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: 290)
+                    .frame(maxWidth: 300)
             }
             .multilineTextAlignment(.center)
-            .padding(.top, 34)
+            .padding(.top, 40)
 
             if !roomNames.isEmpty {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     ForEach(roomNames.prefix(3), id: \.self) { name in
                         Text(name)
-                            .font(.system(size: 13))
-                            .foregroundStyle(Color(hex: 0xDADCE0))
+                            .font(.smarty(13, .medium))
+                            .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(Theme.surface, in: Capsule())
+                            .padding(.vertical, 9)
+                            .glass(radius: 14)
                     }
                 }
                 .padding(.top, 24)
@@ -70,8 +72,8 @@ struct ConnectedView: View {
             }
             .padding(.bottom, 12)
         }
-        .padding(.horizontal, 24)
-        .background(GlowBackground(tint: Theme.glowGreen, opacity: 0.30, center: UnitPoint(x: 0.5, y: 0.34)))
+        .padding(.horizontal, 20)
+        .background(GlowBackground(tint: lights.flatMap { LightMix.color(of: $0) }))
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
         .task { await load() }
@@ -86,7 +88,7 @@ struct ConnectedView: View {
     }
 
     private func load() async {
-        if let lights = try? await provider.fetchLights() { lightCount = lights.count }
+        if let fetched = try? await provider.fetchLights() { lights = fetched }
         if let rooms = try? await provider.fetchRooms() { roomNames = rooms.map(\.name) }
         if let scenes = try? await provider.fetchScenes() { sceneCount = scenes.count }
     }

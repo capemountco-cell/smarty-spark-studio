@@ -12,7 +12,9 @@ struct PairingView: View {
             HStack {
                 BackButton()
                 Spacer()
-                StatusLabel(text: "Step 2 of 2", color: Theme.textSecondary, size: 12)
+                Text("Step 2 of 2")
+                    .font(.smarty(13, .medium))
+                    .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Color.clear.frame(width: 44, height: 44)
             }
@@ -22,22 +24,29 @@ struct PairingView: View {
                 VStack(spacing: 0) {
                     VStack(spacing: 10) {
                         Text("Press the link button")
-                            .font(Theme.title())
+                            .font(.smarty(30, .light, relativeTo: .largeTitle))
                             .foregroundStyle(Theme.textPrimary)
                         Text("It’s the big round button on top of your bridge. Then tap Pair within 30 seconds.")
-                            .font(.system(size: 15))
+                            .font(.smarty(15))
                             .foregroundStyle(Theme.textSecondary)
                             .frame(maxWidth: 300)
                     }
                     .multilineTextAlignment(.center)
-                    .padding(.top, 24)
+                    .padding(.top, 22)
 
                     LinkButtonIllustration()
 
-                    stepsCard
+                    VStack(alignment: .leading, spacing: 14) {
+                        step(1, "Walk to your Hue Bridge")
+                        step(2, "Press the round button on top")
+                        step(3, "Come back and tap Pair")
+                    }
+                    .padding(18)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .glass()
 
                     Text("\(hub.name) · \(hub.host)")
-                        .font(.footnote)
+                        .font(.smarty(12))
                         .foregroundStyle(Theme.textTertiary)
                         .padding(.top, 12)
 
@@ -64,65 +73,47 @@ struct PairingView: View {
                 .disabled(model.isPairing)
 
                 Text("Your key is stored only in this iPhone’s Keychain.")
-                    .font(.system(size: 12))
+                    .font(.smarty(12))
                     .foregroundStyle(Theme.textTertiary)
             }
             .padding(.bottom, 12)
         }
-        .padding(.horizontal, 24)
-        .background(GlowBackground(tint: Theme.glowPurple, opacity: 0.30, center: UnitPoint(x: 0.5, y: 0.34)))
-        .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var stepsCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            step(1, "Walk to your Hue Bridge")
-            step(2, "Press the round button on top")
-            step(3, "Come back and tap Pair")
-        }
         .padding(.horizontal, 20)
-        .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .auroraCard(Theme.glowPurple, opacity: 0.26, from: .topLeading)
+        .background(GlowBackground(tint: nil))
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private func step(_ number: Int, _ text: String) -> some View {
         HStack(spacing: 14) {
             Text("\(number)")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.violetLabel)
+                .font(.smarty(13, .semibold))
+                .foregroundStyle(Theme.textPrimary)
                 .frame(width: 28, height: 28)
-                .overlay(Circle().stroke(Color(hex: 0x3A3E46)))
+                .glass(radius: 9, fill: Theme.glassRaised)
             Text(text)
-                .font(.system(size: 15))
-                .foregroundStyle(Color(hex: 0xDADCE0))
+                .font(.smarty(15))
+                .foregroundStyle(Theme.textPrimary)
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// The link button in concentric glowing rings. Static on purpose: a
-/// repeating animation here leaked into the navigation transition and made
-/// the whole screen bob up and down.
+/// The link button on faint rings. Static on purpose: a repeating animation
+/// here leaked into the navigation transition and made the screen bob.
 private struct LinkButtonIllustration: View {
     var body: some View {
         ZStack {
-            Circle().stroke(Theme.glowPurple.opacity(0.35), lineWidth: 1).frame(width: 250, height: 250)
-            Circle().stroke(Theme.glowPurple.opacity(0.55), lineWidth: 1).frame(width: 196, height: 196)
+            Circle().stroke(Color.white.opacity(0.08), lineWidth: 1).frame(width: 240, height: 240)
+            Circle().stroke(Color.white.opacity(0.14), lineWidth: 1).frame(width: 186, height: 186)
             Circle()
-                .fill(RadialGradient(colors: [Theme.glowPurple.opacity(0.45), Theme.glowPurple.opacity(0)],
-                                     center: .center, startRadius: 0, endRadius: 72))
-                .frame(width: 144, height: 144)
-            Circle()
-                .fill(LinearGradient(colors: [.white, Color(hex: 0xD3D6DB)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [.white, Color(hex: 0xD3D2CE)], startPoint: .top, endPoint: .bottom))
                 .frame(width: 104, height: 104)
-                .overlay(Circle().stroke(Theme.glowPurple.opacity(0.6), lineWidth: 6).padding(-6))
-                .shadow(color: .black.opacity(0.55), radius: 18, y: 20)
+                .shadow(color: .black.opacity(0.6), radius: 18, y: 20)
             Image(systemName: "link")
                 .font(.system(size: 30, weight: .regular))
-                .foregroundStyle(Color(hex: 0x5B4A8A))
+                .foregroundStyle(Color(hex: 0x55534E))
         }
-        .frame(height: 270)
+        .frame(height: 262)
         .frame(maxWidth: .infinity)
         .accessibilityElement()
         .accessibilityLabel("Hue Bridge link button")
